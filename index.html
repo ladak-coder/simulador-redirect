@@ -23,6 +23,8 @@
   #modo{display:flex;border:1px solid var(--linha);border-radius:8px;overflow:hidden}
   #modo button{font:13px var(--fonte);padding:9px 12px;border:0;background:var(--painel2);color:var(--texto);cursor:pointer}
   #modo button[aria-pressed="true"]{background:var(--ouro);color:#0a1428;font-weight:600}
+  #resumo{margin:0 0 10px;font-size:15.5px;line-height:1.6;color:var(--texto)}
+  #resumo b{color:var(--ouro-t);font-family:var(--mono);font-variant-numeric:tabular-nums}
   #atalhos{display:flex;gap:6px;flex-wrap:wrap}
   #atalhos button{font:13px var(--fonte);padding:9px 12px;border:1px solid var(--linha);border-radius:8px;background:var(--painel2);color:var(--texto);cursor:pointer}
   .eixo{font:10px var(--mono);fill:var(--mudo)}
@@ -64,6 +66,7 @@
       <span id="atalhos"><button type="button" data-d="30">1 mês</button><button type="button" data-d="90">90 dias</button><button type="button" data-d="365">1 ano</button><button type="button" data-d="730">2 anos</button><button type="button" id="inteiro">Tudo</button></span>
     </div>
     <h2 class="secao" id="titulo-conta"></h2>
+    <p id="resumo"></p>
     <div class="cartao" id="grafico"></div>
     <div id="kpis"></div>
     <div class="cartao" id="freio-lista" hidden style="margin-top:10px;font-size:13px;line-height:1.9"></div>
@@ -876,6 +879,13 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
     $('#grafico').innerHTML = grafico(series);
     pintaCartoes(t, saca);
     $('#titulo-conta').textContent = NOME[sel] || sel;
+    // frase-resumo em linguagem simples, muda junto com a simulação
+    const MN = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const mesAno = s => MN[+s.slice(5, 7) - 1] + '/' + s.slice(0, 4);
+    const todosPos = t.anos.length > 1 && t.anos.every(a => a.pct > 0);
+    $('#resumo').innerHTML = `Quem começou com <b>US$ ${num(valor, 0)}</b> em ${mesAno(t.de)} ` + (saca
+      ? `terminou com <b>US$ ${num(t.final, 0)}</b> na conta — e ainda sacou <b>US$ ${num(t.retirado, 0)}</b> pelo caminho.`
+      : `terminou com <b>US$ ${num(t.final, 0)}</b> em ${mesAno(t.ate)}.`) + (todosPos ? ' Todos os anos fecharam no lucro.' : '');
   }
 
   $('#conta').addEventListener('change', e => { sel = e.target.value; atualizar(); });
