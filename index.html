@@ -843,18 +843,18 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
     const melhorMes = meses.length ? meses.reduce((a, b) => (b.pct > a.pct ? b : a)) : null;
     const piorMes = meses.length ? meses.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
     $('#kpis').innerHTML = [
-      kpi('Saldo final', 'US$ ' + num(t.final, 0)),
-      saca ? kpi('Retirado no período', 'US$ ' + num(t.retirado, 0), 'média de US$ ' + num(t.retirado / t.meses, 0) + ' por mês')
+      kpi('Saldo final', 'US$ ' + num(t.final, 0), 'o que fica na conta no fim'),
+      saca ? kpi('Dinheiro sacado', 'US$ ' + num(t.retirado, 0), 'média de US$ ' + num(t.retirado / t.meses, 0) + ' por mês no seu bolso')
         : kpi('Lucro no período', 'US$ ' + sinal(t.lucro, 0), sinal(t.pctTotal, 0) + '% em ' + (t.meses < 18 ? t.meses + (t.meses === 1 ? ' mês' : ' meses') : num(t.meses / 12, 1) + ' anos')),
-      saca ? kpi('Lucro (saldo + retiradas)', 'US$ ' + sinal(t.lucro, 0), sinal(t.pctTotal, 0) + '% no período') : null,
-      kpi('Média por mês', sinal(t.mediaMesPct, 2) + '%', t.mesesPos + ' de ' + t.meses + ' meses positivos'),
-      melhorMes ? kpi('Melhor mês', sinal(melhorMes.pct, 1) + '%', melhorMes.rotulo) : null,
-      kpi('Pior mês', sinal(t.piorMesPct, 1) + '%', piorMes ? piorMes.rotulo : ''),
-      kpi('Pior queda', num(t.quedaMaxPct, 1) + '%', 'US$ ' + num(t.quedaMaxUsd, 0)),
-      `<div class="kpi" id="kpi-freio"${t.meiaMao ? ' style="cursor:pointer"' : ''}><span>Freio de risco</span><b class="num">${t.meiaMao}×</b><small>${t.meiaMao ? 'quedas de 10% · toque para ver quando' : 'não precisou ligar no período'}</small></div>`,
-      kpi('Operações', num(t.n), 'acerto ' + num(t.acerto, 0) + '%'),
-      kpi('Fator de lucro', num(t.fator, 2)),
-      t.pontos == null ? kpi('Ativo', 'vários') : kpi('Pontos', sinal(t.pontos, 0)),
+      saca ? kpi('Lucro total', 'US$ ' + sinal(t.lucro, 0), sinal(t.pctTotal, 0) + '% · saldo final + o que você sacou') : null,
+      kpi('Rendimento por mês', sinal(t.mediaMesPct, 2) + '%', t.mesesPos + ' de ' + t.meses + ' meses deram lucro'),
+      melhorMes ? kpi('Melhor mês', sinal(melhorMes.pct, 1) + '%', 'foi em ' + melhorMes.rotulo) : null,
+      kpi('Pior mês', sinal(t.piorMesPct, 1) + '%', piorMes ? 'foi em ' + piorMes.rotulo : ''),
+      kpi('Pior queda', num(t.quedaMaxPct, 1) + '%', 'do topo ao fundo antes de recuperar (US$ ' + num(t.quedaMaxUsd, 0) + ')'),
+      `<div class="kpi" id="kpi-freio"${t.meiaMao ? ' style="cursor:pointer"' : ''}><span>Freio de risco</span><b class="num">${t.meiaMao}×</b><small>${t.meiaMao ? 'vezes que o robô reduziu o risco pela metade · toque para ver quando' : 'não precisou ligar no período'}</small></div>`,
+      kpi('Operações', num(t.n), num(t.acerto, 0) + '% deram lucro — e o ganho médio supera a perda média'),
+      kpi('Fator de lucro', num(t.fator, 2), 'a cada US$ 1 perdido, US$ ' + num(t.fator, 2) + ' ganhos'),
+      t.pontos == null ? kpi('Mercados', 'vários', 'ouro, bitcoin, índices e moedas') : kpi('Pontos', sinal(t.pontos, 0)),
     ].filter(Boolean).join('');
 
     // lista de quando o freio ligou (abre tocando no cartão)
