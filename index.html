@@ -65,6 +65,7 @@
     <h2 class="secao" id="titulo-conta"></h2>
     <div class="cartao" id="grafico"></div>
     <div id="kpis"></div>
+    <div class="cartao" id="freio-lista" hidden style="margin-top:10px;font-size:13px;line-height:1.9"></div>
     <h2 class="secao">Como funciona</h2>
     <div class="cartao explica">
       <p>A carteira roda <b>2 robôs</b> que somam <b>19 estratégias independentes</b> — a maior parte seguidora de tendência (entra a favor do movimento do dia) e o restante em rompimentos e repiques. Operam ouro, bitcoin, índices e moedas, o dia inteiro, inclusive em dias de notícia: o resultado dos anos já inclui tudo o que aconteceu no caminho.</p>
@@ -633,6 +634,7 @@
   // { n, acerto, fator, pctTotal, final, lucro, quedaMaxPct, quedaMaxUsd, ativo, pontos, mediaMesPct, piorMesPct, mesesPos, meses,
   //   nReal e realDe: quantas operações são da conta real (depois do fim do teste) e o dia da primeira; 0 e null sem elas.
   //   meiaMao: episódios em que o saldo caiu mais de 10% do pico (quando o freio de meia mão do robô liga).
+  //   meiaMaoEps: [{ de, ate }] de cada episódio ('AAAA-MM-DD'); ate = null se não recuperou até o fim do período.
   //   anos: árvore para abrir o período. Cada nó: { tipo, chave, rotulo, n, ganhos, acerto, pct, lucro, quedaPct, pontos, real, filhos }.
   //     real: 'real' (só conta real), 'misto' (teste e conta real) ou null (só teste); nas ops da hora, real é true/false.
   //     ano → mes → sem (segunda a domingo, dentro do mês) → dia → hora. quedaPct só em ano e mes (nos outros, null).
@@ -658,6 +660,7 @@
     const ativos = new Set(porSetup.map(s => s.ativo)), umAtivo = ativos.size === 1, iso = d => new Date(d0 + d * DIA).toISOString().slice(0, 10);
     const ddmm = d => iso(d).slice(8, 10) + '/' + iso(d).slice(5, 7), dois = v => String(v).padStart(2, '0'), rot = k => MES[k % 12] + '/' + String(Math.floor(k / 12)).slice(2);
     let saldo = valor, pico = valor, marca = valor, quedaMax = 0, quedaUsd = 0, pontos = 0, tirado = 0, mesAberto = null, emMeia = false, nMeia = 0;
+    const episodios = [];
     const ret = composto && retirada && retirada.valor > 0 ? retirada : null;
     // shortcut: mês sem nenhuma operação não tem retirada; rever se a retirada fixa precisar sair todo mês do calendário
     const fecha = () => {
@@ -677,8 +680,9 @@
       if (saldo > pico) pico = saldo;
       const q = (pico - saldo) / (composto ? pico || 1 : valor);   // sem reinvestir, a queda pesa sobre o valor inicial, que é o capital em risco
       if (q > quedaMax) quedaMax = q; if (pico - saldo > quedaUsd) quedaUsd = pico - saldo;
-      // freio do robô (meia mão): conta 10% abaixo do pico liga, volta a menos de 10% desliga; conta os episódios
-      if (saldo < pico * 0.9) { if (!emMeia) { emMeia = true; nMeia++; } } else emMeia = false;
+      // freio do robô (meia mão): conta 10% abaixo do pico liga, volta a menos de 10% desliga; guarda os episódios
+      if (saldo < pico * 0.9) { if (!emMeia) { emMeia = true; nMeia++; episodios.push({ de: o.d, ate: null }); } }
+      else if (emMeia) { emMeia = false; episodios[episodios.length - 1].ate = o.d; }
       if (o.q != null) pontos += o.q;
       for (const c of cx) { c.fim = saldo; c.fimT = tirado; c.ops.push(o); if (q > c.queda) c.queda = q; }
       cx[1].pontos = pontos;
@@ -697,7 +701,7 @@
     const sems = sobe('sem', (k, x) => ({ ...no(x, dias.get(k) || []), rotulo: 'semana de ' + ddmm(x.ops[0].d) + ' a ' + ddmm(x.ops[x.ops.length - 1].d) }));
     const meses = sobe('mes', (k, x) => no(x, sems.get(k) || []));
     return { sel, de: iso(ops[0].d), ate: iso(ops[ops.length - 1].d), valor, composto, nReal, realDe: nReal ? iso(ops[ops.length - nReal].d) : null, n: tudo.n, ganhos: tudo.ganhos, acerto: tudo.acerto, fator: tudo.fator,
-      pctTotal: 100 * (saldo + tirado - valor) / valor, final: saldo, lucro: saldo + tirado - valor, retirado: tirado, quedaMaxPct: 100 * quedaMax, quedaMaxUsd: quedaUsd, meiaMao: nMeia,
+      pctTotal: 100 * (saldo + tirado - valor) / valor, final: saldo, lucro: saldo + tirado - valor, retirado: tirado, quedaMaxPct: 100 * quedaMax, quedaMaxUsd: quedaUsd, meiaMao: nMeia, meiaMaoEps: episodios.map(e => ({ de: iso(e.de), ate: e.ate == null ? null : iso(e.ate) })),
       ativo: umAtivo ? [...ativos][0] : null, pontos: umAtivo ? tudo.pontos : null,
       mediaMesPct: pm.reduce((t, x) => t + x, 0) / pm.length, piorMesPct: Math.min(...pm), mesesPos: pm.filter(x => x > 0).length, meses: pm.length,
       anos: [...mapas.ano].map(([ano, x]) => ({ ano, ...no(x, meses.get(ano) || []) })),
@@ -846,13 +850,21 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
       melhorMes ? kpi('Melhor mês', sinal(melhorMes.pct, 1) + '%', melhorMes.rotulo) : null,
       kpi('Pior mês', sinal(t.piorMesPct, 1) + '%', piorMes ? piorMes.rotulo : ''),
       kpi('Pior queda', num(t.quedaMaxPct, 1) + '%', 'US$ ' + num(t.quedaMaxUsd, 0)),
-      kpi('Freio de risco', t.meiaMao + '×', t.meiaMao ? 'quedas de 10%: meia mão até recuperar' : 'não precisou ligar no período'),
+      `<div class="kpi" id="kpi-freio"${t.meiaMao ? ' style="cursor:pointer"' : ''}><span>Freio de risco</span><b class="num">${t.meiaMao}×</b><small>${t.meiaMao ? 'quedas de 10% · toque para ver quando' : 'não precisou ligar no período'}</small></div>`,
       kpi('Operações', num(t.n), 'acerto ' + num(t.acerto, 0) + '%'),
       kpi('Fator de lucro', num(t.fator, 2)),
       t.pontos == null ? kpi('Ativo', 'vários') : kpi('Pontos', sinal(t.pontos, 0)),
     ].filter(Boolean).join('');
 
-    const series = [{ nome: saca ? 'Na conta' : 'Saldo', cor: OURO, pontos: t.curva }];
+    // lista de quando o freio ligou (abre tocando no cartão)
+    const fData = s => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
+    const fl = $('#freio-lista'); fl.hidden = true;
+    const eps = t.meiaMaoEps || [];
+    fl.innerHTML = '<b>Quando o freio ligou</b><br>' + (eps.length ? eps.map((e, i) =>
+      `${i + 1}º — ligou em ${fData(e.de)}` + (e.ate
+        ? `, recuperou em ${fData(e.ate)} (${Math.round((Date.parse(e.ate) - Date.parse(e.de)) / 864e5)} dias)`
+        : ', ainda recuperando no fim do período')).join('<br>') : 'não ligou no período');
+    if (t.meiaMao) $('#kpi-freio').addEventListener('click', () => { fl.hidden = !fl.hidden; });
     if (saca) {
       let soma = 0;
       const acum = [{ rotulo: 'início', valor: 0 }, ...t.anos.flatMap(a => a.filhos).map(m => { soma += m.saque || 0; return { rotulo: m.rotulo, valor: soma }; })];
