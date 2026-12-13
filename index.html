@@ -580,7 +580,8 @@
 //   reinvestindo (composto): saldo × (1 + p), que é o que o robô faz, pois o lote segue o saldo;
 //   sem reinvestir: saldo + valor inicial × p (o lucro sai da conta e o risco fica sempre sobre o valor inicial);
 //   com retiradas (reinvestindo + retirada): no fim de cada mês com operação sai um valor fixo (limitado ao saldo) ou uma
-//   parte do lucro do mês (só se o mês ganhou). O que saiu deixa de render; lucro = saldo no fim + retirado − valor inicial.
+//   parte do lucro acima da marca d'água (só o que o saldo passar do pico anterior de fim de mês; a marca desce junto com
+//   o saque). O que saiu deixa de render; lucro = saldo no fim + retirado − valor inicial.
 // Queda = do topo ao fundo: sobre o saldo do topo quando reinveste, sobre o valor inicial quando não reinveste.
 // Com mais de um robô na escolha, supõe que os dois operam na mesma conta, cada um com o risco que teve no teste.
 // Pontos só somam dentro do mesmo ativo; escolha com ativos diferentes devolve pontos = null (a tabela por setup traz).
@@ -650,14 +651,14 @@
     ops.sort((a, b) => a.d - b.d || a.m - b.m);
     const ativos = new Set(porSetup.map(s => s.ativo)), umAtivo = ativos.size === 1, iso = d => new Date(d0 + d * DIA).toISOString().slice(0, 10);
     const ddmm = d => iso(d).slice(8, 10) + '/' + iso(d).slice(5, 7), dois = v => String(v).padStart(2, '0'), rot = k => MES[k % 12] + '/' + String(Math.floor(k / 12)).slice(2);
-    let saldo = valor, pico = valor, quedaMax = 0, quedaUsd = 0, pontos = 0, tirado = 0, mesAberto = null;
+    let saldo = valor, pico = valor, marca = valor, quedaMax = 0, quedaUsd = 0, pontos = 0, tirado = 0, mesAberto = null;
     const ret = composto && retirada && retirada.valor > 0 ? retirada : null;
     // shortcut: mês sem nenhuma operação não tem retirada; rever se a retirada fixa precisar sair todo mês do calendário
     const fecha = () => {
       const x = mapas.mes.get(mesAberto); if (!ret || !x) return;
-      const s = Math.min(saldo, ret.tipo === 'pct' ? Math.max(0, saldo - x.ini) * Math.min(ret.valor, 100) / 100 : ret.valor);
+      const s = Math.min(saldo, ret.tipo === 'pct' ? Math.max(0, saldo - marca) * Math.min(ret.valor, 100) / 100 : ret.valor);
       if (!(s > 0)) return;
-      saldo -= s; tirado += s; pico = Math.max(saldo, pico - s); x.saque = s; x.pos = saldo; mapas.ano.get(x.pai).saque += s;   // o topo desce junto: retirada não é queda
+      saldo -= s; tirado += s; pico = Math.max(saldo, pico - s); marca = Math.max(saldo, marca - s); x.saque = s; x.pos = saldo; mapas.ano.get(x.pai).saque += s;   // o topo desce junto: retirada não é queda
     };
     const mapas = { ano: new Map(), mes: new Map(), sem: new Map(), dia: new Map(), hora: new Map() };
     const caixa = (tipo, chave, pai, rotulo) => { const mp = mapas[tipo]; if (!mp.has(chave)) mp.set(chave, { tipo, chave: tipo[0] + chave, pai, rotulo, ini: saldo, fim: saldo, iniT: tirado, fimT: tirado, saque: 0, queda: 0, pontos, ops: [] }); return mp.get(chave); };
