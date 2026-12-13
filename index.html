@@ -818,18 +818,22 @@ LED.testeHist = { v: 1, de: '2022-01-03', ate: '2026-11-20',
     $('#ret-cx').hidden = !saca;
     document.querySelectorAll('#modo button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === modo)));
 
+    const meses = t.anos.flatMap(a => a.filhos).filter(f => f.tipo === 'mes');
+    const melhorMes = meses.length ? meses.reduce((a, b) => (b.pct > a.pct ? b : a)) : null;
+    const piorMes = meses.length ? meses.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
     $('#kpis').innerHTML = [
       kpi('Saldo final', 'US$ ' + num(t.final, 0)),
       saca ? kpi('Retirado no período', 'US$ ' + num(t.retirado, 0), 'média de US$ ' + num(t.retirado / t.meses, 0) + ' por mês')
         : kpi('Lucro no período', 'US$ ' + sinal(t.lucro, 0), sinal(t.pctTotal, 0) + '% em ' + (t.meses < 18 ? t.meses + (t.meses === 1 ? ' mês' : ' meses') : num(t.meses / 12, 1) + ' anos')),
-      saca ? kpi('Lucro (saldo + retiradas)', 'US$ ' + sinal(t.lucro, 0), sinal(t.pctTotal, 0) + '% no período')
-        : kpi('Média por mês', sinal(t.mediaMesPct, 2) + '%', t.mesesPos + ' de ' + t.meses + ' meses positivos'),
-      kpi('Pior mês', sinal(t.piorMesPct, 1) + '%', t.mesesPos + ' de ' + t.meses + ' meses positivos'),
+      saca ? kpi('Lucro (saldo + retiradas)', 'US$ ' + sinal(t.lucro, 0), sinal(t.pctTotal, 0) + '% no período') : null,
+      kpi('Média por mês', sinal(t.mediaMesPct, 2) + '%', t.mesesPos + ' de ' + t.meses + ' meses positivos'),
+      melhorMes ? kpi('Melhor mês', sinal(melhorMes.pct, 1) + '%', melhorMes.rotulo) : null,
+      kpi('Pior mês', sinal(t.piorMesPct, 1) + '%', piorMes ? piorMes.rotulo : ''),
       kpi('Pior queda', num(t.quedaMaxPct, 1) + '%', 'US$ ' + num(t.quedaMaxUsd, 0)),
       kpi('Operações', num(t.n), 'acerto ' + num(t.acerto, 0) + '%'),
       kpi('Fator de lucro', num(t.fator, 2)),
       t.pontos == null ? kpi('Ativo', 'vários') : kpi('Pontos', sinal(t.pontos, 0)),
-    ].join('');
+    ].filter(Boolean).join('');
 
     const series = [{ nome: saca ? 'Na conta' : 'Saldo', cor: OURO, pontos: t.curva }];
     if (saca) {
