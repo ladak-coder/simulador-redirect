@@ -895,14 +895,18 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
   }
 
   const MINIMO = 10000;   // abaixo disso o lote mínimo da corretora distorce o risco (explicado no "Como funciona")
+  let tMin = 0;
+  const sobe = el => { el.value = num(MINIMO, 0); valor = MINIMO; atualizar(); };
   $('#valor').addEventListener('input', e => {
+    clearTimeout(tMin);
     const dig = String(e.target.value).replace(/\D/g, '').slice(0, 9), v = Number(dig);
     e.target.value = dig ? num(v, 0) : '';   // pontuação de milhar enquanto digita
     if (v >= MINIMO) { valor = v; atualizar(); }
+    else tMin = setTimeout(() => sobe(e.target), 1200);   // parou de digitar abaixo do mínimo: sobe sozinho
   });
   $('#valor').addEventListener('change', e => {
     const v = Number(String(e.target.value).replace(/\D/g, ''));
-    if (v < MINIMO) { e.target.value = num(MINIMO, 0); valor = MINIMO; atualizar(); }
+    if (v < MINIMO) { clearTimeout(tMin); sobe(e.target); }
   });
   $('#modo').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { modo = b.dataset.m; atualizar(); } });
   $('#ret-tipo').addEventListener('change', e => { retTipo = e.target.value; atualizar(); });
