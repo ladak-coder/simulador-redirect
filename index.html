@@ -866,6 +866,8 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
         ? `, recuperou em ${fData(e.ate)} (${Math.round((Date.parse(e.ate) - Date.parse(e.de)) / 864e5)} dias)`
         : ', ainda recuperando no fim do período')).join('<br>') : 'não ligou no período');
     if (t.meiaMao) $('#kpi-freio').addEventListener('click', () => { fl.hidden = !fl.hidden; });
+
+    const series = [{ nome: saca ? 'Na conta' : 'Saldo', cor: OURO, pontos: t.curva }];
     if (saca) {
       let soma = 0;
       const acum = [{ rotulo: 'início', valor: 0 }, ...t.anos.flatMap(a => a.filhos).map(m => { soma += m.saque || 0; return { rotulo: m.rotulo, valor: soma }; })];
