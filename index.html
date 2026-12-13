@@ -71,6 +71,7 @@
       <p><b>Já atravessou mercados bem diferentes.</b> 2022 com juros subindo e guerra; 2023 de recuperação; 2024 com eleição nos EUA; 2025–2026 com a disparada do ouro. Em todos eles o ano fechou positivo — confira nos cartões abaixo.</p>
       <p><b>Por que dá para confiar:</b> todos os anos são positivos com a <b>mesma configuração</b>, sem ajustar nada por ano. Cada estratégia só entrou depois de um funil de <b>milhares de combinações testadas</b>: fica só a que funciona também nos anos separados de validação e cujos <b>parâmetros vizinhos</b> (um pouco acima e um pouco abaixo) também dão lucro — sinal de robustez, não de sorte de ajuste fino. E os números desta página saem do Strategy Tester do MetaTrader 5, o mesmo motor que valida os robôs antes de irem para a conta real.</p>
       <p><b>Como você participa: copy trade.</b> Você abre a sua própria conta na corretora, em seu nome, e as operações dos robôs são copiadas automaticamente para ela. O dinheiro fica sempre na sua conta — você acompanha tudo em tempo real e pode parar quando quiser.</p>
+      <p><b>Risco controlado e proporcional.</b> Cada operação arrisca só uma fração pequena do <b>saldo do momento</b> — a posição cresce e encolhe junto com a conta. E se a conta cair mais de 10% do pico, entra o <b>freio</b>: os robôs passam a operar com metade da mão e só voltam ao tamanho normal quando a conta sai do prejuízo. Há ainda uma trava geral que para tudo numa queda maior. O cartão "Freio de risco" acima mostra quantas vezes o freio ligou no período simulado.</p>
       <p><b>Retiradas com marca d'água.</b> No modo com retiradas, o saque do mês sai só do lucro <b>acima do maior saldo que a conta já atingiu</b> (a marca d'água). Se a conta cair, primeiro ela recupera o pico anterior — só depois volta a sacar. É o mesmo critério usado em fundos profissionais.</p>
     </div>
     <h2 class="secao" id="nivel"></h2>
@@ -631,6 +632,7 @@
   // recortam o período. null se a escolha não existe ou não há operação no período.
   // { n, acerto, fator, pctTotal, final, lucro, quedaMaxPct, quedaMaxUsd, ativo, pontos, mediaMesPct, piorMesPct, mesesPos, meses,
   //   nReal e realDe: quantas operações são da conta real (depois do fim do teste) e o dia da primeira; 0 e null sem elas.
+  //   meiaMao: episódios em que o saldo caiu mais de 10% do pico (quando o freio de meia mão do robô liga).
   //   anos: árvore para abrir o período. Cada nó: { tipo, chave, rotulo, n, ganhos, acerto, pct, lucro, quedaPct, pontos, real, filhos }.
   //     real: 'real' (só conta real), 'misto' (teste e conta real) ou null (só teste); nas ops da hora, real é true/false.
   //     ano → mes → sem (segunda a domingo, dentro do mês) → dia → hora. quedaPct só em ano e mes (nos outros, null).
@@ -655,7 +657,7 @@
     ops.sort((a, b) => a.d - b.d || a.m - b.m);
     const ativos = new Set(porSetup.map(s => s.ativo)), umAtivo = ativos.size === 1, iso = d => new Date(d0 + d * DIA).toISOString().slice(0, 10);
     const ddmm = d => iso(d).slice(8, 10) + '/' + iso(d).slice(5, 7), dois = v => String(v).padStart(2, '0'), rot = k => MES[k % 12] + '/' + String(Math.floor(k / 12)).slice(2);
-    let saldo = valor, pico = valor, marca = valor, quedaMax = 0, quedaUsd = 0, pontos = 0, tirado = 0, mesAberto = null;
+    let saldo = valor, pico = valor, marca = valor, quedaMax = 0, quedaUsd = 0, pontos = 0, tirado = 0, mesAberto = null, emMeia = false, nMeia = 0;
     const ret = composto && retirada && retirada.valor > 0 ? retirada : null;
     // shortcut: mês sem nenhuma operação não tem retirada; rever se a retirada fixa precisar sair todo mês do calendário
     const fecha = () => {
@@ -675,6 +677,8 @@
       if (saldo > pico) pico = saldo;
       const q = (pico - saldo) / (composto ? pico || 1 : valor);   // sem reinvestir, a queda pesa sobre o valor inicial, que é o capital em risco
       if (q > quedaMax) quedaMax = q; if (pico - saldo > quedaUsd) quedaUsd = pico - saldo;
+      // freio do robô (meia mão): conta 10% abaixo do pico liga, volta a menos de 10% desliga; conta os episódios
+      if (saldo < pico * 0.9) { if (!emMeia) { emMeia = true; nMeia++; } } else emMeia = false;
       if (o.q != null) pontos += o.q;
       for (const c of cx) { c.fim = saldo; c.fimT = tirado; c.ops.push(o); if (q > c.queda) c.queda = q; }
       cx[1].pontos = pontos;
@@ -693,7 +697,7 @@
     const sems = sobe('sem', (k, x) => ({ ...no(x, dias.get(k) || []), rotulo: 'semana de ' + ddmm(x.ops[0].d) + ' a ' + ddmm(x.ops[x.ops.length - 1].d) }));
     const meses = sobe('mes', (k, x) => no(x, sems.get(k) || []));
     return { sel, de: iso(ops[0].d), ate: iso(ops[ops.length - 1].d), valor, composto, nReal, realDe: nReal ? iso(ops[ops.length - nReal].d) : null, n: tudo.n, ganhos: tudo.ganhos, acerto: tudo.acerto, fator: tudo.fator,
-      pctTotal: 100 * (saldo + tirado - valor) / valor, final: saldo, lucro: saldo + tirado - valor, retirado: tirado, quedaMaxPct: 100 * quedaMax, quedaMaxUsd: quedaUsd,
+      pctTotal: 100 * (saldo + tirado - valor) / valor, final: saldo, lucro: saldo + tirado - valor, retirado: tirado, quedaMaxPct: 100 * quedaMax, quedaMaxUsd: quedaUsd, meiaMao: nMeia,
       ativo: umAtivo ? [...ativos][0] : null, pontos: umAtivo ? tudo.pontos : null,
       mediaMesPct: pm.reduce((t, x) => t + x, 0) / pm.length, piorMesPct: Math.min(...pm), mesesPos: pm.filter(x => x > 0).length, meses: pm.length,
       anos: [...mapas.ano].map(([ano, x]) => ({ ano, ...no(x, meses.get(ano) || []) })),
@@ -842,6 +846,7 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
       melhorMes ? kpi('Melhor mês', sinal(melhorMes.pct, 1) + '%', melhorMes.rotulo) : null,
       kpi('Pior mês', sinal(t.piorMesPct, 1) + '%', piorMes ? piorMes.rotulo : ''),
       kpi('Pior queda', num(t.quedaMaxPct, 1) + '%', 'US$ ' + num(t.quedaMaxUsd, 0)),
+      kpi('Freio de risco', t.meiaMao + '×', t.meiaMao ? 'quedas de 10%: meia mão até recuperar' : 'não precisou ligar no período'),
       kpi('Operações', num(t.n), 'acerto ' + num(t.acerto, 0) + '%'),
       kpi('Fator de lucro', num(t.fator, 2)),
       t.pontos == null ? kpi('Ativo', 'vários') : kpi('Pontos', sinal(t.pontos, 0)),
