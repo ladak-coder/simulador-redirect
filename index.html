@@ -841,7 +841,7 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
     const melhorMes = meses.length ? meses.reduce((a, b) => (b.pct > a.pct ? b : a)) : null;
     const piorMes = meses.length ? meses.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
     $('#kpis').innerHTML = [
-      kpi('Saldo final', 'US$ ' + num(t.final, 0), 'o que fica na conta no fim'),
+      kpi('Saldo final', 'US$ ' + num(t.final, 0), saca ? 'o que fica na conta depois de todos os saques' : 'o que fica na conta no fim (não houve saques)'),
       saca ? kpi('Dinheiro sacado', 'US$ ' + num(t.retirado, 0), 'média de US$ ' + num(t.retirado / t.meses, 0) + ' por mês no seu bolso')
         : kpi('Lucro no período', 'US$ ' + sinal(t.lucro, 0), sinal(t.pctTotal, 0) + '% em ' + (t.meses < 18 ? t.meses + (t.meses === 1 ? ' mês' : ' meses') : num(t.meses / 12, 1) + ' anos')),
       saca ? kpi('Lucro total', 'US$ ' + sinal(t.lucro, 0), sinal(t.pctTotal, 0) + '% · saldo final + o que você sacou') : null,
