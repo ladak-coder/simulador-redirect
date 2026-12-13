@@ -845,6 +845,9 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
     const meses = t.anos.flatMap(a => a.filhos).filter(f => f.tipo === 'mes');
     const melhorMes = meses.length ? meses.reduce((a, b) => (b.pct > a.pct ? b : a)) : null;
     const piorMes = meses.length ? meses.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
+    // episódios do freio: recuperação no mesmo dia é ruído, não conta nem aparece
+    const eps = (t.meiaMaoEps || []).filter(e => !e.ate || Date.parse(e.ate) - Date.parse(e.de) >= 864e5);
+    const freioN = eps.length;
     $('#kpis').innerHTML = [
       kpi('Saldo final', 'US$ ' + num(t.final, 0), saca ? 'o que fica na conta depois de todos os saques' : 'o que fica na conta no fim (não houve saques)'),
       saca ? kpi('Dinheiro sacado', 'US$ ' + num(t.retirado, 0), 'média de US$ ' + num(t.retirado / t.meses, 0) + ' por mês no seu bolso')
@@ -854,7 +857,7 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
       melhorMes ? kpi('Melhor mês', sinal(melhorMes.pct, 1) + '%', 'foi em ' + melhorMes.rotulo) : null,
       kpi('Pior mês', sinal(t.piorMesPct, 1) + '%', piorMes ? 'foi em ' + piorMes.rotulo : ''),
       kpi('Pior queda', num(t.quedaMaxPct, 1) + '%', 'do topo ao fundo antes de recuperar (US$ ' + num(t.quedaMaxUsd, 0) + ')'),
-      `<div class="kpi" id="kpi-freio"${t.meiaMao ? ' style="cursor:pointer"' : ''}><span>Freio de risco</span><b class="num">${t.meiaMao}×</b><small>${t.meiaMao ? 'vezes que o robô reduziu o risco pela metade · toque para ver quando' : 'não precisou ligar no período'}</small></div>`,
+      `<div class="kpi" id="kpi-freio"${freioN ? ' style="cursor:pointer"' : ''}><span>Freio de risco</span><b class="num">${freioN}×</b><small>${freioN ? 'vezes que o robô reduziu o risco pela metade · toque para ver quando' : 'não precisou ligar no período'}</small></div>`,
       kpi('Operações', num(t.n), num(t.acerto, 0) + '% deram lucro — e o ganho médio supera a perda média'),
       kpi('Fator de lucro', num(t.fator, 2), 'a cada US$ 1 perdido, US$ ' + num(t.fator, 2) + ' ganhos'),
       t.pontos == null ? kpi('Mercados', 'vários', 'ouro, bitcoin, índices e moedas') : kpi('Pontos', sinal(t.pontos, 0)),
@@ -863,12 +866,11 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
     // lista de quando o freio ligou (abre tocando no cartão)
     const fData = s => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
     const fl = $('#freio-lista'); fl.hidden = true;
-    const eps = t.meiaMaoEps || [];
     fl.innerHTML = '<b>Quando o freio ligou</b><br>' + (eps.length ? eps.map((e, i) =>
       `${i + 1}º — ligou em ${fData(e.de)}` + (e.ate
         ? `, recuperou em ${fData(e.ate)} (${Math.round((Date.parse(e.ate) - Date.parse(e.de)) / 864e5)} dias)`
         : ', ainda recuperando no fim do período')).join('<br>') : 'não ligou no período');
-    if (t.meiaMao) $('#kpi-freio').addEventListener('click', () => { fl.hidden = !fl.hidden; });
+    if (freioN) $('#kpi-freio').addEventListener('click', () => { fl.hidden = !fl.hidden; });
 
     const series = [{ nome: saca ? 'Na conta' : 'Saldo', cor: OURO, pontos: t.curva }];
     if (saca) {
