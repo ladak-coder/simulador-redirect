@@ -866,9 +866,9 @@ LED.testeReais = {"BTC A|BTCUSD":[{"d":1783,"m":355,"k":"BTC A|BTCUSD","p":0.006
     // lista de quando o freio ligou (abre tocando no cartão)
     const fData = s => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
     const fl = $('#freio-lista'); fl.hidden = true;
-    fl.innerHTML = '<b>Quando o freio ligou</b><br>' + (eps.length ? eps.map((e, i) =>
+    fl.innerHTML = '<b>Quando o freio ligou</b><br><span style="color:var(--mudo)">Cada linha é uma vez em que a conta caiu mais de 10% do topo. Nessas horas o robô corta o risco pela metade e só volta ao normal quando a conta recupera.</span><br>' + (eps.length ? eps.map((e, i) =>
       `${i + 1}º — ligou em ${fData(e.de)}` + (e.ate
-        ? `, recuperou em ${fData(e.ate)} (${Math.round((Date.parse(e.ate) - Date.parse(e.de)) / 864e5)} dias)`
+        ? `, recuperou em ${fData(e.ate)} (${Math.round((Date.parse(e.ate) - Date.parse(e.de)) / 864e5)} dias segurando o risco)`
         : ', ainda recuperando no fim do período')).join('<br>') : 'não ligou no período');
     if (freioN) $('#kpi-freio').addEventListener('click', () => { fl.hidden = !fl.hidden; });
 
